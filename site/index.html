@@ -12,8 +12,18 @@
 <body>
   <header class="masthead">
     <div class="brand"><span lang="en">Rxinns</span> 视频博物馆</div>
-    <a class="external" href="https://github.com/yororoA/Rxinns-video-museum">GitHub <span aria-hidden="true">↗</span></a>
+    <div class="masthead-actions">
+      <button id="notice-open" class="external" type="button" aria-haspopup="dialog" aria-controls="notice" hidden>公告</button>
+      <a id="repository-link" class="external">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
   </header>
+  <dialog id="notice" aria-labelledby="notice-title">
+    <header class="notice-heading">
+      <h2 id="notice-title" tabindex="-1" autofocus>公告</h2>
+      <form method="dialog"><button class="external" type="submit">关闭</button></form>
+    </header>
+    <!-- README announcement -->
+  </dialog>
   <div class="layout">
     <aside aria-labelledby="directory-title">
       <div class="directory-heading">

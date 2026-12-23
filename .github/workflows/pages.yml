@@ -32,6 +32,10 @@ jobs:
         run: command -v ffmpeg && command -v ffprobe || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
       - name: Build directory and playback files
         run: python3 site/build.py
+      - name: Render README announcement
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/notice-packages" -r site/notice-requirements.txt
+          PYTHONPATH="$RUNNER_TEMP/notice-packages" python3 site/notice.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

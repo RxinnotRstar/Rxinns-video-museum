@@ -11,6 +11,8 @@ const title = document.querySelector('#title');
 const original = document.querySelector('#original');
 const mobileToggle = document.querySelector('#mobile-toggle');
 const sidebar = document.querySelector('aside');
+const notice = document.querySelector('#notice');
+const noticeButton = document.querySelector('#notice-open');
 const expanded = new Set();
 const folderRows = new Map();
 const fileRows = new Map();
@@ -164,7 +166,37 @@ function selectVideo(path, play = false) {
 
 search.addEventListener('input', renderDirectory);
 mobileToggle.addEventListener('click', () => showDirectory(!sidebar.classList.contains('open')));
-window.addEventListener('hashchange', () => selectVideo(pathFromUrl()));
+function syncVideoFromUrl() {
+  if (!notice.open) selectVideo(pathFromUrl());
+}
+
+function initNotice() {
+  const article = notice.querySelector('article[data-version]');
+  if (!article) return;
+  const key = 'rxinns:readme:' + repository.toLowerCase();
+  const version = article.dataset.version;
+  const open = () => {
+    player.pause();
+    notice.showModal();
+    article.scrollTop = 0;
+  };
+  noticeButton.hidden = false;
+  noticeButton.addEventListener('click', open);
+  const dismiss = event => {
+    event.preventDefault();
+    try { localStorage.setItem(key, version); } catch { /* Storage can be disabled. */ }
+    notice.close();
+    noticeButton.focus({ preventScroll: true });
+    syncVideoFromUrl();
+  };
+  notice.querySelector('form').addEventListener('submit', dismiss);
+  notice.addEventListener('cancel', dismiss);
+  let lastRead;
+  try { lastRead = localStorage.getItem(key); } catch { /* Treat this visit as unread. */ }
+  if (lastRead !== version) open();
+}
+
+window.addEventListener('hashchange', syncVideoFromUrl);
 player.addEventListener('error', () => { if (player.error) error.hidden = false; });
 player.addEventListener('loadeddata', () => { error.hidden = true; });
 document.querySelector('#retry').addEventListener('click', () => {
@@ -172,6 +204,7 @@ document.querySelector('#retry').addEventListener('click', () => {
   player.load();
   selectVideo(selected, true);
 });
-document.querySelector('.masthead a').href = 'https://github.com/' + repository;
+document.querySelector('#repository-link').href = 'https://github.com/' + repository;
 renderDirectory();
-selectVideo(pathFromUrl());
+initNotice();
+syncVideoFromUrl();
