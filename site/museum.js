@@ -1,6 +1,6 @@
 'use strict';
 
-const { repository, revision, paths, playback } = museumCatalog;
+const { repository, revision, paths } = museumCatalog;
 const knownPaths = new Set(paths);
 const byName = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 const tree = document.querySelector('#tree');
@@ -125,16 +125,25 @@ function pathFromUrl() {
     try {
       const path = decodeURIComponent(location.hash.slice(7));
       if (knownPaths.has(path)) return path;
-    } catch { /* An incomplete shared URL opens the default video. */ }
+    } catch { /* Ignore incomplete shared URLs. */ }
   }
-  return paths.filter(path => !path.includes('/')).sort(byName.compare)[0] || paths[0];
+  return null;
 }
 
 function selectVideo(path, play = false) {
   if (!path) {
-    title.textContent = '暂无视频';
+    fileRows.get(selected)?.removeAttribute('aria-current');
+    selected = '';
+    title.textContent = '选择视频开始播放';
+    document.title = 'Rxinns 视频博物馆';
+    document.querySelector('#location').hidden = true;
     document.querySelector('.stage').hidden = true;
     document.querySelector('.under-player').hidden = true;
+    original.hidden = true;
+    error.hidden = true;
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
     return;
   }
   if (path !== selected) {
@@ -158,9 +167,11 @@ function selectVideo(path, play = false) {
     original.hidden = false;
     error.hidden = true;
     player.pause();
-    player.src = playback[path] || 'https://raw.githubusercontent.com/' + repository + '/' + revision + '/' + encoded;
+    player.src = 'https://raw.githubusercontent.com/' + repository + '/' + revision + '/' + encoded;
     player.load();
   }
+  document.querySelector('.stage').hidden = false;
+  document.querySelector('.under-player').hidden = false;
   if (play) player.play().catch(() => { if (player.error) error.hidden = false; });
 }
 
