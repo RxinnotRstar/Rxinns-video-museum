@@ -11,7 +11,7 @@
 
 #### 怎么查看文件？
 
-[打开视频博物馆](https://yororoa.github.io/Rxinns-video-museum/)，从目录选择视频即可播放。
+[打开视频博物馆](https://rxinnotrstar.github.io/Rxinns-video-museum/)，从目录选择视频即可播放。
 
 视频提交到 `main` 后，GitHub Actions 会按实际文件路径更新目录；移动、改名和删除也会同步。构建产物只包含网页和目录索引，不包含视频文件；选择视频后才会从仓库按需读取原片。原片格式或编码若不受浏览器支持，可能无法直接播放。
 
