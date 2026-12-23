@@ -1,0 +1,45 @@
+name: Publish video museum
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /site/
+          sparse-checkout-cone-mode: false
+      - name: Build directory catalog
+        run: python3 site/build.py
+      - name: Render README announcement
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/notice-packages" -r site/notice-requirements.txt
+          PYTHONPATH="$RUNNER_TEMP/notice-packages" python3 site/notice.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy to Pages
+        id: publish
+        uses: actions/deploy-pages@v5
