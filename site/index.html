@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafaf8">
+  <title>Rxinns 视频博物馆</title>
+  <link rel="stylesheet" href="./museum.css">
+  <script defer src="./catalog.js"></script>
+  <script defer src="./museum.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span lang="en">Rxinns</span> 视频博物馆</div>
+    <a class="external" href="https://github.com/yororoA/Rxinns-video-museum">GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+  <div class="layout">
+    <aside aria-labelledby="directory-title">
+      <div class="directory-heading">
+        <h2 id="directory-title">目录</h2>
+        <span id="total"></span>
+        <button id="mobile-toggle" aria-expanded="false" aria-controls="directory-panel">展开目录</button>
+      </div>
+      <div id="directory-panel">
+        <label class="search"><i aria-hidden="true"></i><input id="search" type="search" aria-label="搜索视频" placeholder="搜索视频" autocomplete="off"></label>
+        <nav id="tree" aria-label="视频目录"></nav>
+        <p id="empty" hidden>没有匹配的视频</p>
+      </div>
+    </aside>
+    <main>
+      <div class="screening">
+        <p id="location" hidden></p>
+        <h1 id="title">视频播放</h1>
+        <div class="stage"><video id="player" controls playsinline preload="metadata" aria-labelledby="title" aria-describedby="warning"></video></div>
+        <div class="under-player">
+          <p id="warning">部分视频含强闪光或惊吓画面。</p>
+          <a id="original" class="external" hidden>原文件 <span aria-hidden="true">↗</span></a>
+        </div>
+        <p id="error" role="status" hidden>视频加载失败。<button id="retry">重试</button></p>
+        <noscript>请启用 JavaScript 以浏览目录和播放视频。</noscript>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

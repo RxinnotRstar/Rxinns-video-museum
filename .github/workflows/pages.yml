@@ -1,0 +1,50 @@
+name: Publish video museum
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /site/
+          sparse-checkout-cone-mode: false
+      - name: Restore processed videos
+        uses: actions/cache@v4
+        with:
+          path: .pages-cache
+          key: media-${{ hashFiles('site/build.py') }}-${{ github.sha }}
+          restore-keys: |
+            media-${{ hashFiles('site/build.py') }}-
+      - name: Install FFmpeg
+        run: command -v ffmpeg && command -v ffprobe || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+      - name: Build directory and playback files
+        run: python3 site/build.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy to Pages
+        id: publish
+        uses: actions/deploy-pages@v5
