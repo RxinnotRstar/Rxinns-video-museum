@@ -54,6 +54,8 @@ def main():
     playable_set = set(paths)
     archives = {}
     for key, parts in sorted(grouped_archives.items()):
+        if len(parts) < 2:
+            continue
         archive_key = f'{key} (分卷)' if key in playable_set else key
         archives[archive_key] = [p for _, p in sorted(parts)]
 

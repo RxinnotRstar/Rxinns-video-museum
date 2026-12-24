@@ -212,8 +212,6 @@ function selectVideo(path, play = false) {
         const download = document.createElement('a');
         download.className = 'external';
         download.href = 'https://raw.githubusercontent.com/' + repository + '/' + revision + '/' + encodedPart;
-        download.setAttribute('download', '');
-        download.target = '_blank';
         download.rel = 'noopener noreferrer';
         download.textContent = '下载';
         const blob = document.createElement('a');
