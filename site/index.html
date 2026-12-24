@@ -14,7 +14,7 @@
     <div class="brand"><span lang="en">Rxinns</span> 视频博物馆</div>
     <div class="masthead-actions">
       <button id="notice-open" class="external" type="button" aria-haspopup="dialog" aria-controls="notice" hidden>公告</button>
-      <a id="repository-link" class="external">GitHub <span aria-hidden="true">↗</span></a>
+      <a id="repository-link" class="external" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </header>
   <dialog id="notice" aria-labelledby="notice-title">
@@ -42,11 +42,15 @@
         <p id="location" hidden></p>
         <h1 id="title">视频播放</h1>
         <div class="stage" hidden><video id="player" controls playsinline preload="metadata" aria-labelledby="title" aria-describedby="warning"></video></div>
+        <section id="archive" class="archive-panel" tabindex="-1" aria-labelledby="title" hidden>
+          <p id="archive-summary"></p>
+          <ol id="archive-parts"></ol>
+        </section>
         <div class="under-player" hidden>
           <p id="warning">部分视频含强闪光或惊吓画面。</p>
-          <a id="original" class="external" hidden>原文件 <span aria-hidden="true">↗</span></a>
+          <a id="original" class="external" target="_blank" rel="noopener noreferrer" hidden><span id="original-label">原文件</span> <span aria-hidden="true">↗</span></a>
         </div>
-        <p id="error" role="status" hidden>视频加载失败。<button id="retry">重试</button></p>
+        <p id="error" role="status" hidden>视频加载失败，可能是网络异常或浏览器不支持当前格式，可 <button id="retry">重试</button> 或打开原文件下载观看。</p>
         <noscript>请启用 JavaScript 以浏览目录和播放视频。</noscript>
       </div>
     </main>

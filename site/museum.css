@@ -71,6 +71,8 @@ nav ul ul { margin-left: 12px; padding-left: 5px; border-left: 1px solid var(--l
 .folder[aria-expanded="true"]::before { transform: translateY(-2px) rotate(45deg); }
 .file::before { content: ''; flex: none; width: 0; height: 0; margin: 0 3px; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid #748379; }
 .file[aria-current]::before { border-left-color: var(--accent); }
+.file.archive::before { width: 8px; height: 8px; margin: 0 2px; border: 1.5px solid #748379; border-radius: 2px; }
+.file.archive[aria-current]::before { border-color: var(--accent); }
 #empty, #error, noscript { font-size: 13px; color: var(--muted); margin: 12px 8px; }
 main { padding: clamp(32px, 4.9vw, 82px) var(--gutter); min-width: 0; }
 .screening { margin: 0 auto; max-width: 1180px; }
@@ -78,6 +80,13 @@ main { padding: clamp(32px, 4.9vw, 82px) var(--gutter); min-width: 0; }
 h1 { font-size: clamp(25px, 2.8vw, 43px); font-weight: 620; letter-spacing: -.045em; line-height: 1.25; margin: 0 0 24px; overflow-wrap: anywhere; }
 .stage { overflow: hidden; border-radius: 6px; background: #121512; }
 video { width: 100%; aspect-ratio: 16 / 9; max-height: 74vh; display: block; object-fit: contain; background: #121512; }
+.archive-panel { padding: 20px 22px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.archive-panel:focus { outline: none; }
+#archive-summary { font-size: 14px; line-height: 1.7; color: var(--ink); margin-bottom: 16px; }
+#archive-parts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+#archive-parts li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.part-name { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.part-actions { display: flex; align-items: center; gap: 14px; flex: none; }
 .under-player { margin-top: 15px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 #warning { color: var(--muted); font-size: 12px; line-height: 1.6; }
 #retry, #mobile-toggle { border: 0; padding: 0; background: none; color: var(--accent); text-underline-offset: 3px; text-decoration: underline; }
@@ -97,4 +106,6 @@ video { width: 100%; aspect-ratio: 16 / 9; max-height: 74vh; display: block; obj
   .row { min-height: 41px; }
   main { padding: 30px var(--gutter); }
   h1 { margin-bottom: 16px; }
+  .archive-panel { padding: 16px; }
+  #archive-parts li { flex-wrap: wrap; gap: 8px 14px; }
 }

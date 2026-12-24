@@ -1,14 +1,20 @@
 'use strict';
 
-const { repository, revision, paths } = museumCatalog;
-const knownPaths = new Set(paths);
+const { repository, revision, paths, archives = {} } = museumCatalog;
+const archivePaths = Object.keys(archives);
+const allPaths = [...paths, ...archivePaths];
+const knownPaths = new Set(allPaths);
 const byName = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 const tree = document.querySelector('#tree');
 const search = document.querySelector('#search');
 const player = document.querySelector('#player');
+const archivePanel = document.querySelector('#archive');
+const archiveSummary = document.querySelector('#archive-summary');
+const archiveParts = document.querySelector('#archive-parts');
 const error = document.querySelector('#error');
 const title = document.querySelector('#title');
 const original = document.querySelector('#original');
+const originalLabel = document.querySelector('#original-label');
 const mobileToggle = document.querySelector('#mobile-toggle');
 const sidebar = document.querySelector('aside');
 const notice = document.querySelector('#notice');
@@ -18,8 +24,20 @@ const folderRows = new Map();
 const fileRows = new Map();
 let selected = '';
 
+function isArchive(path) {
+  return Object.prototype.hasOwnProperty.call(archives, path);
+}
+
+function encodePath(path) {
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+
 function fileTitle(path) {
-  return path.split('/').pop().replace(/[.][^.]+$/, '');
+  const base = path.split('/').pop();
+  if (isArchive(path)) {
+    return base.replace(/[.](?:7z|zip|rar|tar|gz|xz|mp4|m4v|mov|webm|mkv|avi|mpeg|mpg|ogv|flv|wmv|ts|m2ts|3gp)$/i, '');
+  }
+  return base.replace(/[.][^.]+$/, '');
 }
 
 function folder(name, path) {
@@ -82,10 +100,16 @@ function renderList(parent, filtering) {
   for (const path of parent.files.sort(byName.compare)) {
     const item = document.createElement('li');
     const link = document.createElement('a');
-    link.className = 'row file';
+    const archive = isArchive(path);
+    link.className = archive ? 'row file archive' : 'row file';
     link.href = '#video=' + encodeURIComponent(path);
     link.title = path;
     link.append(nameSpan(fileTitle(path)));
+    if (archive) {
+      const badge = document.createElement('small');
+      badge.textContent = '分卷';
+      link.append(badge);
+    }
     if (path === selected) link.setAttribute('aria-current', 'page');
     fileRows.set(path, link);
     link.addEventListener('click', event => {
@@ -95,7 +119,7 @@ function renderList(parent, filtering) {
       selectVideo(path, true);
       if (matchMedia('(max-width: 700px)').matches) {
         showDirectory(false);
-        player.focus({ preventScroll: true });
+        (archive ? archivePanel : player).focus({ preventScroll: true });
       }
     });
     item.append(link);
@@ -106,12 +130,12 @@ function renderList(parent, filtering) {
 
 function renderDirectory() {
   const query = search.value.trim().toLocaleLowerCase();
-  const matches = query ? paths.filter(path => path.toLocaleLowerCase().includes(query)) : paths;
+  const matches = query ? allPaths.filter(path => path.toLocaleLowerCase().includes(query)) : allPaths;
   folderRows.clear();
   fileRows.clear();
   tree.replaceChildren(renderList(makeTree(matches), Boolean(query)));
   document.querySelector('#empty').hidden = matches.length > 0;
-  document.querySelector('#total').textContent = query ? matches.length + ' / ' + paths.length : paths.length + ' 部';
+  document.querySelector('#total').textContent = query ? matches.length + ' / ' + allPaths.length : allPaths.length + ' 部';
 }
 
 function showDirectory(open) {
@@ -138,6 +162,8 @@ function selectVideo(path, play = false) {
     document.title = 'Rxinns 视频博物馆';
     document.querySelector('#location').hidden = true;
     document.querySelector('.stage').hidden = true;
+    archivePanel.hidden = true;
+    archiveParts.replaceChildren();
     document.querySelector('.under-player').hidden = true;
     original.hidden = true;
     error.hidden = true;
@@ -146,10 +172,10 @@ function selectVideo(path, play = false) {
     player.load();
     return;
   }
+  const partsList = isArchive(path) ? archives[path] : null;
   if (path !== selected) {
     fileRows.get(selected)?.removeAttribute('aria-current');
     selected = path;
-    fileRows.get(path)?.setAttribute('aria-current', 'page');
     const parts = path.split('/');
     for (let i = 1; i < parts.length; i++) {
       const group = parts.slice(0, i).join('/');
@@ -157,18 +183,74 @@ function selectVideo(path, play = false) {
       const row = folderRows.get(group);
       if (row) setOpen(row, true);
     }
-    const encoded = parts.map(encodeURIComponent).join('/');
+    const activeRow = fileRows.get(path);
+    if (activeRow) {
+      activeRow.setAttribute('aria-current', 'page');
+      activeRow.scrollIntoView({ block: 'nearest' });
+    }
+    const encoded = encodePath(path);
     const locationLabel = document.querySelector('#location');
     locationLabel.textContent = parts.slice(0, -1).join(' / ');
     locationLabel.hidden = parts.length === 1;
     title.textContent = fileTitle(path);
     document.title = title.textContent + ' · Rxinns 视频博物馆';
+    error.hidden = true;
+    if (partsList) {
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      document.querySelector('.stage').hidden = true;
+      archiveSummary.textContent = `该视频因体积较大采用分卷压缩存储（共 ${partsList.length} 个分卷），暂不支持在线播放。请下载全部同名分卷后，解压任意一个分卷即可自动合并。`;
+      const items = partsList.map(partPath => {
+        const li = document.createElement('li');
+        const name = document.createElement('span');
+        name.className = 'part-name';
+        name.textContent = partPath.split('/').pop();
+        const actions = document.createElement('span');
+        actions.className = 'part-actions';
+        const encodedPart = encodePath(partPath);
+        const download = document.createElement('a');
+        download.className = 'external';
+        download.href = 'https://raw.githubusercontent.com/' + repository + '/' + revision + '/' + encodedPart;
+        download.rel = 'noopener noreferrer';
+        download.textContent = '下载';
+        const blob = document.createElement('a');
+        blob.className = 'external';
+        blob.href = 'https://github.com/' + repository + '/blob/' + revision + '/' + encodedPart;
+        blob.target = '_blank';
+        blob.rel = 'noopener noreferrer';
+        const arrow = document.createElement('span');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '↗';
+        blob.append('GitHub ', arrow);
+        actions.append(download, blob);
+        li.append(name, actions);
+        return li;
+      });
+      archiveParts.replaceChildren(...items);
+      archivePanel.hidden = false;
+      originalLabel.textContent = '所在目录';
+      original.href = parts.length > 1
+        ? 'https://github.com/' + repository + '/tree/' + revision + '/' + encodePath(parts.slice(0, -1).join('/'))
+        : 'https://github.com/' + repository + '/tree/' + revision;
+      original.hidden = false;
+      document.querySelector('.under-player').hidden = false;
+      return;
+    }
+    archivePanel.hidden = true;
+    archiveParts.replaceChildren();
+    originalLabel.textContent = '原文件';
     original.href = 'https://github.com/' + repository + '/blob/' + revision + '/' + encoded;
     original.hidden = false;
-    error.hidden = true;
     player.pause();
     player.src = 'https://raw.githubusercontent.com/' + repository + '/' + revision + '/' + encoded;
     player.load();
+  }
+  if (partsList) {
+    document.querySelector('.stage').hidden = true;
+    archivePanel.hidden = false;
+    document.querySelector('.under-player').hidden = false;
+    return;
   }
   document.querySelector('.stage').hidden = false;
   document.querySelector('.under-player').hidden = false;
