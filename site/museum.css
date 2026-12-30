@@ -1,43 +1,111 @@
+/* ==========================================================================
+   Rxinns 视频博物馆样式
+   包含浅色/深色主题变量、桌面端可收起侧栏、目录树、播放器与移动端适配。
+   ========================================================================== */
+
+/* 浅色主题（默认）设计变量：所有组件颜色统一从这里取值，便于深色模式覆盖。 */
 :root {
   color-scheme: light;
-  --paper: #fafaf8;
-  --ink: #202923;
-  --muted: #58645c;
-  --line: #d9dfd8;
-  --accent: #215d43;
-  --active: #e3eee5;
-  --gutter: clamp(20px, 2.6vw, 44px);
-  --bar: 78px;
+  --paper: #fafaf8;          /* 页面主背景 */
+  --ink: #202923;            /* 主要文字颜色 */
+  --muted: #58645c;          /* 次要文字与提示颜色 */
+  --line: #d9dfd8;           /* 分隔线、边框颜色 */
+  --accent: #215d43;         /* 强调色：链接、选中态、焦点环 */
+  --active: #e3eee5;         /* 当前选中目录项背景 */
+  --surface: #ffffff;        /* 搜索框、分卷面板等浮层表面 */
+  --hover: #eff1ec;          /* 悬停背景 */
+  --brand-ink: #1d3c2a;      /* 站点品牌文字颜色 */
+  --marker: #748379;         /* 目录文件图标颜色 */
+  --scrollbar: #c8d0c9;      /* 目录滚动条滑块颜色 */
+  --backdrop: rgb(18 24 20 / 56%); /* 公告弹窗遮罩 */
+  --sidebar-width: clamp(248px, 24vw, 325px); /* 桌面端侧栏宽度 */
+  --gutter: clamp(20px, 2.6vw, 44px);         /* 页面左右留白 */
+  --bar: 78px;               /* 顶部栏高度 */
   font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   color: var(--ink);
   background: var(--paper);
 }
+
+/* 深色主题变量：通过 <html data-theme="dark"> 切换，保持原有变量体系不变。 */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #131714;
+  --ink: #e3eae4;
+  --muted: #98a59b;
+  --line: #2c352e;
+  --accent: #7ac79c;
+  --active: #1e3528;
+  --surface: #1a201b;
+  --hover: #222a24;
+  --brand-ink: #a8d9bd;
+  --marker: #8a998f;
+  --scrollbar: #3a453d;
+  --backdrop: rgb(0 0 0 / 70%);
+}
+
+/* ==========================================================================
+   基础重置与可访问性
+   ========================================================================== */
 * { box-sizing: border-box; }
 body, h1, h2, p { margin: 0; }
+body { background: var(--paper); transition: background-color .25s ease, color .25s ease; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 [hidden] { display: none !important; }
+
+/* ==========================================================================
+   顶部栏：站点标题、桌面侧栏开关、主题开关、公告与仓库入口
+   ========================================================================== */
 .masthead {
   height: var(--bar); padding: 0 var(--gutter); display: flex; align-items: center;
-  justify-content: space-between; border-bottom: 1px solid var(--line);
+  justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line);
+  transition: border-color .25s ease;
 }
-.brand { display: flex; align-items: baseline; gap: 10px; font-size: 14px; font-weight: 600; letter-spacing: .09em; }
-.brand span { font: italic 38px/.95 Georgia, 'Times New Roman', serif; letter-spacing: -.075em; color: #1d3c2a; }
+.masthead-start { display: flex; align-items: center; gap: 14px; min-width: 0; }
+
+/* 顶栏图标按钮（侧栏开关、主题开关）通用样式。 */
+.icon-button {
+  width: 36px; height: 36px; padding: 0; flex: none; display: inline-flex;
+  align-items: center; justify-content: center; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 7px;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.icon-button:hover { background: var(--hover); border-color: var(--muted); }
+.icon-button svg { width: 18px; height: 18px; display: block; }
+
+/* 主题按钮图标：浅色模式显示月亮（切换到深色），深色模式显示太阳（切换到浅色）。 */
+#theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] #theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] #theme-toggle .icon-moon { display: none; }
+
+/* 站点品牌标题与 Rxinns 标识。 */
+.brand { display: flex; align-items: baseline; gap: 10px; font-size: 14px; font-weight: 600; letter-spacing: .09em; white-space: nowrap; }
+.brand span { font: italic 38px/.95 Georgia, 'Times New Roman', serif; letter-spacing: -.075em; color: var(--brand-ink); }
+
+/* 外部链接与纯文字按钮（公告、GitHub、下载、原文件等）。 */
 .external { display: inline-flex; align-items: baseline; gap: 5px; font-size: 13px; text-decoration: none; color: var(--muted); white-space: nowrap; }
 .external:hover { text-decoration: underline; text-underline-offset: 3px; color: var(--accent); }
 .masthead-actions, .notice-heading { display: flex; align-items: center; gap: 18px; }
 button.external { border: 0; background: transparent; padding: 6px 0; }
+
+/* 公告弹窗打开时锁定页面滚动，避免背景跟随滚动。 */
 body:has(#notice[open]) { overflow: hidden; }
+
+/* ==========================================================================
+   公告弹窗（原生 dialog）
+   ========================================================================== */
 #notice {
   width: min(640px, calc(100% - 32px)); max-height: min(84dvh, 760px); padding: 0;
   color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
 }
 #notice[open] { display: flex; flex-direction: column; }
-#notice::backdrop { background: rgb(18 24 20 / 56%); }
+#notice::backdrop { background: var(--backdrop); }
 .notice-heading { justify-content: space-between; padding: 13px 22px; border-bottom: 1px solid var(--line); }
 .notice-heading h2:focus { outline: none; }
+
+/* README 渲染后的公告正文排版。 */
 #notice article { overflow: auto; overscroll-behavior: contain; padding: 22px; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
 #notice article :is(h1, h2, h3, h4, h5, h6) { margin: 1.2em 0 .45em; font-size: 1.08em; line-height: 1.5; letter-spacing: 0; }
 #notice article h1 { font-size: 1.22em; }
@@ -47,51 +115,111 @@ body:has(#notice[open]) { overflow: hidden; }
 #notice article a { color: var(--accent); text-underline-offset: 3px; }
 #notice article img { max-width: 100%; height: auto; }
 #notice article pre { overflow: auto; }
-.layout { display: grid; grid-template-columns: clamp(248px, 24vw, 325px) minmax(0, 1fr); min-height: calc(100vh - var(--bar)); }
-aside { padding: 30px 15px 16px; border-right: 1px solid var(--line); }
+
+/* ==========================================================================
+   主体布局与目录侧栏
+   ========================================================================== */
+/* 桌面端两栏网格：左列宽度由 --sidebar-width 控制，右列自适应剩余空间。 */
+.layout {
+  display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: calc(100vh - var(--bar)); transition: grid-template-columns .28s ease;
+}
+
+/* 侧栏基础样式；过渡用于桌面端收起/展开动画。 */
+aside {
+  min-width: 0; overflow: hidden; padding: 30px 15px 16px; border-right: 1px solid var(--line);
+  transition: padding .28s ease, opacity .28s ease, border-color .28s ease, border-width .28s ease, visibility 0s linear 0s;
+}
 .directory-heading { display: flex; align-items: baseline; gap: 9px; padding: 0 11px 17px; }
 h2 { font-size: 17px; letter-spacing: .03em; }
 #total { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 #mobile-toggle { display: none; }
-.search { margin: 0 8px 18px; display: flex; gap: 10px; align-items: center; padding: 0 11px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+
+/* 搜索框：图标使用纯 CSS 绘制，聚焦时边框切换为强调色。 */
+.search { margin: 0 8px 18px; display: flex; gap: 10px; align-items: center; padding: 0 11px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); transition: border-color .18s ease, background-color .25s ease; }
 .search:focus-within { border-color: var(--accent); }
 .search i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--muted); position: relative; flex: none; }
 .search i::after { content: ''; position: absolute; width: 5px; border-bottom: 1.5px solid var(--muted); right: -4px; bottom: -2px; transform: rotate(48deg); }
 .search input { border: 0; background: transparent; width: 100%; height: 35px; font-size: 13px; outline: none; }
 .search input::placeholder { color: var(--muted); }
-nav { max-height: calc(100dvh - var(--bar) - 149px); overflow: auto; scrollbar-width: thin; scrollbar-color: #c8d0c9 transparent; padding: 3px; }
+
+/* 目录树滚动容器与嵌套层级缩进线。 */
+nav { max-height: calc(100dvh - var(--bar) - 149px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; padding: 3px; }
 nav ul { list-style: none; margin: 0; padding: 0; }
 nav ul ul { margin-left: 12px; padding-left: 5px; border-left: 1px solid var(--line); }
-.row { width: 100%; min-height: 37px; display: flex; align-items: center; gap: 11px; padding: 7px 9px; border: 0; border-radius: 4px; background: transparent; text-decoration: none; text-align: left; font-size: 13px; line-height: 1.55; }
-.row:hover { background: #eff1ec; }
+
+/* 目录行（文件夹按钮与视频链接）通用样式。 */
+.row { width: 100%; min-height: 37px; display: flex; align-items: center; gap: 11px; padding: 7px 9px; border: 0; border-radius: 4px; background: transparent; text-decoration: none; text-align: left; font-size: 13px; line-height: 1.55; transition: background-color .15s ease, color .15s ease; }
+.row:hover { background: var(--hover); }
 .row[aria-current="page"] { background: var(--active); color: var(--accent); font-weight: 600; }
 .row .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row small { margin-left: auto; padding-left: 3px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+/* 文件夹箭头：收起朝右，展开旋转朝下。 */
 .folder::before { content: ''; width: 6px; height: 6px; flex: none; margin: 0 4px 0 2px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
 .folder[aria-expanded="true"]::before { transform: translateY(-2px) rotate(45deg); }
-.file::before { content: ''; flex: none; width: 0; height: 0; margin: 0 3px; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid #748379; }
+
+/* 视频图标：普通视频为三角形，分卷压缩包为方框徽标。 */
+.file::before { content: ''; flex: none; width: 0; height: 0; margin: 0 3px; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid var(--marker); }
 .file[aria-current]::before { border-left-color: var(--accent); }
-.file.archive::before { width: 8px; height: 8px; margin: 0 2px; border: 1.5px solid #748379; border-radius: 2px; }
+.file.archive::before { width: 8px; height: 8px; margin: 0 2px; border: 1.5px solid var(--marker); border-radius: 2px; }
 .file.archive[aria-current]::before { border-color: var(--accent); }
+
+/* 空结果、播放错误与 noscript 提示文字。 */
 #empty, #error, noscript { font-size: 13px; color: var(--muted); margin: 12px 8px; }
+
+/* ==========================================================================
+   右侧播放与分卷展示区
+   ========================================================================== */
 main { padding: clamp(32px, 4.9vw, 82px) var(--gutter); min-width: 0; }
 .screening { margin: 0 auto; max-width: 1180px; }
 #location { color: var(--muted); font-size: 12px; margin-bottom: 8px; overflow-wrap: anywhere; }
 h1 { font-size: clamp(25px, 2.8vw, 43px); font-weight: 620; letter-spacing: -.045em; line-height: 1.25; margin: 0 0 24px; overflow-wrap: anywhere; }
+
+/* 播放器容器固定深色背景，保证视频画面周边观感一致。 */
 .stage { overflow: hidden; border-radius: 6px; background: #121512; }
 video { width: 100%; aspect-ratio: 16 / 9; max-height: 74vh; display: block; object-fit: contain; background: #121512; }
-.archive-panel { padding: 20px 22px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+
+/* 分卷压缩视频信息面板与分卷列表。 */
+.archive-panel { padding: 20px 22px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); transition: background-color .25s ease, border-color .25s ease; }
 .archive-panel:focus { outline: none; }
 #archive-summary { font-size: 14px; line-height: 1.7; color: var(--ink); margin-bottom: 16px; }
 #archive-parts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 #archive-parts li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .part-name { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
 .part-actions { display: flex; align-items: center; gap: 14px; flex: none; }
+
+/* 播放器下方提示与外链，以及重试/移动端目录的文字按钮样式。 */
 .under-player { margin-top: 15px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 #warning { color: var(--muted); font-size: 12px; line-height: 1.6; }
 #retry, #mobile-toggle { border: 0; padding: 0; background: none; color: var(--accent); text-underline-offset: 3px; text-decoration: underline; }
+
+/* ==========================================================================
+   桌面端侧栏收起/展开（仅 >= 701px 生效）
+   ========================================================================== */
+@media (min-width: 701px) {
+  /* 固定侧栏内部内容宽度，避免收起过程中文字被挤压换行。 */
+  aside > * { width: calc(var(--sidebar-width) - 30px); }
+
+  /* 收起状态：左列宽度过渡为 0，右侧主区域自动占满。 */
+  .layout.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+
+  /* 隐藏侧栏内容并禁用交互；visibility 延迟到过渡结束再切换。 */
+  .layout.sidebar-collapsed aside {
+    padding-left: 0; padding-right: 0; opacity: 0; visibility: hidden; pointer-events: none;
+    border-right-color: transparent; border-right-width: 0; transition: padding .28s ease, opacity .28s ease, border-color .28s ease, border-width .28s ease, visibility 0s linear .28s;
+  }
+}
+
+/* ==========================================================================
+   移动端适配（<= 700px）：目录改为顶部可折叠面板，隐藏桌面侧栏开关
+   ========================================================================== */
 @media (max-width: 700px) {
   :root { --bar: 63px; }
+  #sidebar-toggle { display: none; }
+  .masthead-start { gap: 10px; }
+  .masthead-actions { gap: 14px; }
+  .icon-button { width: 34px; height: 34px; }
   .brand span { font-size: 32px; }
   .brand { font-size: 12px; gap: 8px; }
   .layout { display: block; }
@@ -108,4 +236,9 @@ video { width: 100%; aspect-ratio: 16 / 9; max-height: 74vh; display: block; obj
   h1 { margin-bottom: 16px; }
   .archive-panel { padding: 16px; }
   #archive-parts li { flex-wrap: wrap; gap: 8px 14px; }
+}
+
+/* 尊重系统“减少动态效果”设置，关闭主题、侧栏与悬停过渡动画。 */
+@media (prefers-reduced-motion: reduce) {
+  .layout, aside, .row, .icon-button, .search, .archive-panel, body { transition: none; }
 }
