@@ -1,22 +1,55 @@
 <!doctype html>
+<!-- 视频博物馆单页入口：承载顶栏控制、目录树、搜索、播放器、分卷面板与公告弹窗。 -->
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 浏览器地址栏/状态栏主题色，运行时由 museum.js 随主题切换更新。 -->
   <meta name="theme-color" content="#fafaf8">
   <title>Rxinns 视频博物馆</title>
+  <script>
+    (() => {
+      // 首屏渲染前确定主题，避免先显示浅色再切换到深色造成闪烁。
+      // 优先使用用户手动保存的偏好；没有保存值时跟随操作系统配色。
+      let saved = null;
+      try { saved = localStorage.getItem('rxinns:theme'); } catch { /* 隐私模式等场景可能禁用 localStorage。 */ }
+      const theme = saved === 'light' || saved === 'dark'
+        ? saved
+        : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <!-- 全站样式：包含浅色/深色主题变量与响应式布局。 -->
   <link rel="stylesheet" href="./museum.css">
+  <!-- catalog.js 由 site/build.py 根据 Git HEAD 文件树生成，提供视频与分卷索引。 -->
   <script defer src="./catalog.js"></script>
+  <!-- museum.js 负责目录渲染、搜索、播放、公告、主题切换和侧栏收起/展开。 -->
   <script defer src="./museum.js"></script>
 </head>
 <body>
+  <!-- 顶部栏：左侧为桌面侧栏开关与站点标题，右侧为主题开关、公告和仓库链接。 -->
   <header class="masthead">
-    <div class="brand"><span lang="en">Rxinns</span> 视频博物馆</div>
+    <div class="masthead-start">
+      <!-- 桌面端专用按钮：收起或展开左侧目录；移动端由 CSS 隐藏。 -->
+      <button id="sidebar-toggle" class="icon-button" type="button" aria-controls="directory" aria-expanded="true" aria-label="收起目录" title="收起目录">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>
+      </button>
+      <div class="brand"><span lang="en">Rxinns</span> 视频博物馆</div>
+    </div>
     <div class="masthead-actions">
+      <!-- 浅色/深色模式切换按钮：两个 SVG 图标由 CSS 根据 data-theme 显示其一。 -->
+      <button id="theme-toggle" class="icon-button" type="button" aria-label="切换到深色模式" title="切换到深色模式" aria-pressed="false">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+      </button>
+      <!-- 公告入口：仅当 README 公告内容存在时由 museum.js 取消 hidden。 -->
       <button id="notice-open" class="external" type="button" aria-haspopup="dialog" aria-controls="notice" hidden>公告</button>
+      <!-- 仓库链接：目标地址由 museum.js 根据 catalog 中的 repository 字段设置。 -->
       <a id="repository-link" class="external" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </header>
+
+  <!-- 公告弹窗：使用原生 dialog，内容由 site/notice.py 在构建阶段从 README 渲染注入。 -->
   <dialog id="notice" aria-labelledby="notice-title">
     <header class="notice-heading">
       <h2 id="notice-title" tabindex="-1" autofocus>公告</h2>
@@ -24,32 +57,47 @@
     </header>
     <!-- README announcement -->
   </dialog>
+
+  <!-- 主体两栏布局：左侧目录侧栏，右侧播放/分卷展示区。 -->
   <div class="layout">
-    <aside aria-labelledby="directory-title">
+    <!-- 左侧目录：桌面端可整体收起，移动端通过 #mobile-toggle 展开/收起内部面板。 -->
+    <aside id="directory" aria-labelledby="directory-title">
       <div class="directory-heading">
         <h2 id="directory-title">目录</h2>
+        <!-- 显示当前目录总数或搜索结果数量。 -->
         <span id="total"></span>
+        <!-- 移动端目录开关：桌面端由 CSS 隐藏。 -->
         <button id="mobile-toggle" aria-expanded="false" aria-controls="directory-panel">展开目录</button>
       </div>
       <div id="directory-panel">
+        <!-- 视频搜索框：按路径关键字实时过滤目录树。 -->
         <label class="search"><i aria-hidden="true"></i><input id="search" type="search" aria-label="搜索视频" placeholder="搜索视频" autocomplete="off"></label>
+        <!-- 目录树容器：由 museum.js 根据 catalog.js 动态生成文件夹和视频节点。 -->
         <nav id="tree" aria-label="视频目录"></nav>
         <p id="empty" hidden>没有匹配的视频</p>
       </div>
     </aside>
+
+    <!-- 右侧播放区：标题、视频播放器、分卷压缩面板、提示和错误信息。 -->
     <main>
       <div class="screening">
+        <!-- 当前视频所在文件夹路径，根目录视频时隐藏。 -->
         <p id="location" hidden></p>
+        <!-- 当前视频标题或未选择视频时的占位标题。 -->
         <h1 id="title">视频播放</h1>
+        <!-- 在线播放器：仅在选中可播放视频时显示。 -->
         <div class="stage" hidden><video id="player" controls playsinline preload="metadata" aria-labelledby="title" aria-describedby="warning"></video></div>
+        <!-- 分卷压缩视频面板：展示分卷说明、分卷列表及下载/GitHub 链接。 -->
         <section id="archive" class="archive-panel" tabindex="-1" aria-labelledby="title" hidden>
           <p id="archive-summary"></p>
           <ol id="archive-parts"></ol>
         </section>
+        <!-- 播放器下方区域：安全提示与原文件/所在目录外链。 -->
         <div class="under-player" hidden>
           <p id="warning">部分视频含强闪光或惊吓画面。</p>
           <a id="original" class="external" target="_blank" rel="noopener noreferrer" hidden><span id="original-label">原文件</span> <span aria-hidden="true">↗</span></a>
         </div>
+        <!-- 播放错误提示与重试按钮。 -->
         <p id="error" role="status" hidden>视频加载失败，可能是网络异常或浏览器不支持当前格式，可 <button id="retry">重试</button> 或打开原文件下载观看。</p>
         <noscript>请启用 JavaScript 以浏览目录和播放视频。</noscript>
       </div>
